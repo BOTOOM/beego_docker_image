@@ -1,0 +1,28 @@
+FROM golang:1.26-bookworm
+
+LABEL maintainer="eddiazr@correo.udistrital.edu.co"
+LABEL org.opencontainers.image.source="https://github.com/BOTOOM/beego_docker_image"
+LABEL org.opencontainers.image.description="beego v2 development image with the bee CLI"
+
+ARG BEE_VERSION=v2.3.0
+ARG BEEGO_VERSION=v2.3.10
+ARG PQ_VERSION=v1.10.9
+
+ENV GO111MODULE=on
+ENV PATH=/go/bin:$PATH
+
+RUN go install github.com/beego/bee/v2@${BEE_VERSION}
+
+# Warm the module cache so `bee new` projects resolve their dependencies faster.
+RUN mkdir -p /tmp/warmup && cd /tmp/warmup \
+    && go mod init warmup \
+    && go get github.com/beego/beego/v2@${BEEGO_VERSION} \
+    && go get github.com/lib/pq@${PQ_VERSION} \
+    && go mod download all \
+    && cd / && rm -rf /tmp/warmup
+
+WORKDIR /app
+
+EXPOSE 8080
+
+CMD ["bash"]
